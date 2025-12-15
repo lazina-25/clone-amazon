@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lazina's Portfolio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Navbar -->
+  <header>
+    <nav class="navbar">
+      <div class="logo"> Lazina</div>
+      <ul class="nav-links">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <section id="home" class="hero">
+    <h1>Hi, I'm <span class="highlight">Lazina</span> ✨</h1>
+    <h2 class="typing"></h2>
+    <a href="#contact" class="btn">Hire Me</a>
+  </section>
+
+  <!-- About Section -->
+  <section id="about" class="about">
+    <h2>About Me</h2>
+    <p>
+      I'm <b>Lazina</b>, a passionate B.Tech IT student at 
+      <b>G.H. Raisoni College</b>.  
+      I love coding, solving problems, and building software solutions.  
+      My goal is to become a skilled <b>Software Developer</b>.
+    </p>
+  </section>
+
+  <!-- Skills Section -->
+  <section id="skills" class="skills">
+    <h2>My Skills</h2>
+    <div class="skills-grid">
+      <div class="skill">c programming</div>
+      <div class="skill">C++</div>
+      <div class="skill">DSA Basics</div>
+      <div class="skill">debbuging</div>
+      <div class="skill">HTML</div>
+      <div class="skill">CSS</div>
+      <div class="skill">JavaScript</div>
+      <div class="skill">Problem Solving</div>
+    </div>
+  </section>
+
+  <!-- Projects Section -->
+  <section id="projects" class="projects">
+    <h2>My projects</h2>
+    <div class="project-card">
+      <h3>🎓 Student Management System</h3>
+      <p>A C program to manage student data efficiently.</p>
+    </div>
+    <div class="project-card">
+      <h3>📚 Library Management</h3>
+      <p>A mini project to handle library book records.</p>
+    </div>
+    <div class="project-card">
+      <h3>💻 Inventory System</h3>
+      <p>Manages stock & products using C structures.</p>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="contact">
+    <h2>Contact Me</h2>
+    <form id="contactForm">
+      <input type="text" id="name" placeholder="Your Name" required>
+      <input type="email" id="email" placeholder="Your Email" required>
+      <textarea id="message" placeholder="Your Message" required></textarea>
+      <button type="submit" class="btn">Send</button>
+    </form>
+    <p id="formMessage"></p>
+  </section>
+
+  <footer>
+    <p>© 2025 Lazina | Built with 💖</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

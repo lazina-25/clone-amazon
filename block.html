@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Block Blast — Simple Match Game</title>
+  <style>
+    :root{--size:56px;--gap:6px}
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial, sans-serif}
+    body{display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px;background:linear-gradient(180deg,#0f172a,#071126);color:#e6eef8;min-height:100vh}
+    h1{margin:0;font-size:20px}
+
+    .game-row{display:flex;gap:18px;align-items:flex-start}
+
+    /* board */
+    .board{display:grid;grid-template-columns:repeat(8, var(--size));grid-auto-rows:var(--size);gap:var(--gap);padding:12px;background:rgba(255,255,255,0.03);border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+    .cell{width:var(--size);height:var(--size);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s ease, opacity .12s ease}
+    .cell:hover{transform:translateY(-4px)}
+    .cell.empty{background:transparent;opacity:0}
+
+    /* HUD */
+    .hud{display:flex;flex-direction:column;gap:10px;margin-left:14px;min-width:180px}
+    .panel{background:rgba(255,255,255,0.03);padding:12px;border-radius:10px}
+    .targetBox{display:flex;align-items:center;gap:10px}
+    .color-swatch{width:44px;height:44px;border-radius:8px;box-shadow:inset 0 -6px 18px rgba(0,0,0,0.25)}
+    .muted{opacity:0.85}
+    .big{font-size:20px;font-weight:600}
+    .controls{display:flex;gap:8px;margin-top:8px}
+    button{background:#0b1220;color:#e6eef8;border:0;padding:8px 10px;border-radius:8px;cursor:pointer;box-shadow:0 4px 10px rgba(2,6,23,0.6)}
+    .small{font-size:13px}
+
+    /* nice little pop animation when removed */
+    .pop{animation:pop .28s ease forwards}
+    @keyframes pop{0%{transform:scale(1);opacity:1}60%{transform:scale(1.15);opacity:1}100%{transform:scale(0.2);opacity:0}}
+
+    /* footer instructions */
+    .howto{max-width:680px;background:rgba(255,255,255,0.02);padding:14px;border-radius:10px;color:#cfe8ff}
+    a{color:#9be7ff}
+
+    /* responsive */
+    @media (max-width:720px){:root{--size:46px} .hud{margin-left:6px}}
+  </style>
+</head>
+<body>
+  <header style="display:flex;align-items:center;gap:14px;width:100%;max-width:980px;">
+    <h1>Block Blast — Match & Clear</h1>
+    <div style="margin-left:auto;color:#9fb7d9">by ChatGPT • simple HTML/CSS/JS</div>
+  </header>
+
+  <main class="game-row">
+    <div>
+      <div id="board" class="board" aria-label="game board"></div>
+    </div>
+
+    <aside class="hud">
+      <div class="panel">
+        <div class="muted">Target color</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:8px">
+          <div id="targetSwatch" class="color-swatch"></div>
+          <div>
+            <div id="targetName" class="big">—</div>
+            <div class="muted" style="font-size:13px">Click groups of this color to remove</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;margin-top:12px">
+          <div>
+            <div class="muted small">Score</div>
+            <div id="score" class="big">0</div>
+          </div>
+          <div>
+            <div class="muted small">Moves</div>
+            <div id="moves" class="big">0</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="shuffleBtn" class="small">Shuffle</button>
+          <button id="resetBtn" class="small">Reset</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="muted small">Tips</div>
+        <ul style="margin:8px 0 0 18px;padding:0;color:#cfe8ff">
+          <li>Click a block of the target color to remove connected groups (>=2)</li>
+          <li>Columns fall down and new blocks appear from the top</li>
+          <li>Score = number of blocks removed × 10</li>
+        </ul>
+      </div>
+
+    </aside>
+  </main>
+
+  <section class="howto">
+    <strong>How to run:</strong>
+    <ol>
+      <li>Save the file shown in the preview as <code>block-blast-game.html</code>.</li>
+      <li>Open it in your browser (double-click or drag into the browser).</li>
+      <li>Click the colored blocks that match the target swatch to clear groups.</li>
+    </ol>
+  </section>
+
+  <script>
+    // --- Game settings ---
+    const ROWS = 8;
+    const COLS = 8;
+    const COLORS = ['red','orange','yellow','green','blue','purple'];
+
+    // State
+    let grid = [];
+    let targetColor = null;
+    let score = 0;
+    let moves = 0;
+
+    // DOM refs
+    const boardEl = document.getElementById('board');
+    const targetSwatch = document.getElementById('targetSwatch');
+    const targetName = document.getElementById('targetName');
+    const scoreEl = document.getElementById('score');
+    const movesEl = document.getElementById('moves');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    // initialize grid with random colors
+    function initGrid(){
+      grid = [];
+      for(let r=0;r<ROWS;r++){
+        const row = [];
+        for(let c=0;c<COLS;c++) row.push(randomColor());
+        grid.push(row);
+      }
+      pickNewTarget();
+      render();
+    }
+
+    function randomColor(){
+      return COLORS[Math.floor(Math.random()*COLORS.length)];
+    }
+
+    function render(){
+      boardEl.innerHTML = '';
+      for(let r=0;r<ROWS;r++){
+        for(let c=0;c<COLS;c++){
+          const color = grid[r][c];
+          const cell = document.createElement('div');
+          cell.className = 'cell' + (color ? '' : ' empty');
+          cell.style.background = color || 'transparent';
+          cell.dataset.r = r; cell.dataset.c = c;
+          if(color){
+            cell.title = `${color} (${r},${c})`;
+            cell.addEventListener('click', onCellClick);
+          }
+          boardEl.appendChild(cell);
+        }
+      }
+      updateHUD();
+    }
+
+    function updateHUD(){
+      targetSwatch.style.background = targetColor || 'transparent';
+      targetName.textContent = targetColor ? capitalize(targetColor) : '—';
+      scoreEl.textContent = score;
+      movesEl.textContent = moves;
+    }
+
+    function capitalize(s){return s[0].toUpperCase()+s.slice(1)}
+
+    function onCellClick(e){
+      const r = +e.currentTarget.dataset.r;
+      const c = +e.currentTarget.dataset.c;
+      const color = grid[r][c];
+      if(!color) return;
+      if(color !== targetColor){
+        // give visual feedback: small shake
+        e.currentTarget.style.transform = 'translateY(-2px) scale(0.98)';
+        setTimeout(()=>e.currentTarget.style.transform='');
+        return;
+      }
+
+      const group = floodFill(r,c,color);
+      if(group.length < 2){
+        // require at least 2 to remove (makes game interesting)
+        // but still count as a move
+        moves++; updateHUD();
+        return;
+      }
+
+      // animate removal
+      group.forEach(([rr,cc])=>{
+        // find corresponding DOM cell
+        const idx = rr*COLS + cc;
+        const dom = boardEl.children[idx];
+        dom.classList.add('pop');
+      });
+
+      // after animation, remove them from grid
+      setTimeout(()=>{
+        group.forEach(([rr,cc])=> grid[rr][cc] = null);
+        collapseGrid();
+        refillGrid();
+        score += group.length * 10;
+        moves++;
+        pickNewTarget();
+        render();
+      },260);
+    }
+
+    // flood fill to get connected same-colored blocks
+    function floodFill(sr,sc,color){
+      const visited = Array.from({length:ROWS}, ()=>Array(COLS).fill(false));
+      const stack = [[sr,sc]];
+      const out = [];
+      while(stack.length){
+        const [r,c] = stack.pop();
+        if(r<0||r>=ROWS||c<0||c>=COLS) continue;
+        if(visited[r][c]) continue;
+        visited[r][c]=true;
+        if(grid[r][c] !== color) continue;
+        out.push([r,c]);
+        stack.push([r+1,c],[r-1,c],[r,c+1],[r,c-1]);
+      }
+      return out;
+    }
+
+    // Let blocks fall down inside each column
+    function collapseGrid(){
+      for(let c=0;c<COLS;c++){
+        const col = [];
+        for(let r=ROWS-1;r>=0;r--) if(grid[r][c]) col.push(grid[r][c]);
+        // fill from bottom
+        for(let r=ROWS-1;r>=0;r--){
+          const val = col.shift() || null;
+          grid[r][c] = val;
+        }
+      }
+    }
+
+    // refill nulls with random colors
+    function refillGrid(){
+      for(let r=0;r<ROWS;r++){
+        for(let c=0;c<COLS;c++){
+          if(!grid[r][c]) grid[r][c] = randomColor();
+        }
+      }
+    }
+
+    // pick a target color from those present on the board (so there's always a playable color)
+    function pickNewTarget(){
+      const present = new Set();
+      for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(grid[r][c]) present.add(grid[r][c]);
+      const arr = Array.from(present);
+      targetColor = arr.length ? arr[Math.floor(Math.random()*arr.length)] : randomColor();
+      updateHUD();
+    }
+
+    // utility controls
+    shuffleBtn.addEventListener('click', ()=>{
+      // simple shuffle of colors
+      const all = [];
+      for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) all.push(grid[r][c]);
+      for(let i=all.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];
+      }
+      let k=0; for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) grid[r][c]=all[k++];
+      pickNewTarget(); render();
+    });
+
+    resetBtn.addEventListener('click', ()=>{score=0;moves=0;initGrid();});
+
+    // start game
+    initGrid();
+
+  </script>
+</body>
+</html>
